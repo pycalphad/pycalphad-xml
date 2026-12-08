@@ -46,6 +46,25 @@
             </element>
         </element>
     </define>
+    <define name="MQMConstituent">
+        <element name="Constituent">
+            <attribute name="refid">
+                <data type="string"/>
+            </attribute>
+        </element>
+    </define>
+    <define name="MQMOverrideBinary">
+        <element name="Binary">
+            <a:documentation>Two constituents mixing around the common ion. The third constituent of the ternary mixes with the toop constituent, or with neither (Kohler) if there is no toop attribute.</a:documentation>
+            <optional>
+                <attribute name="toop">
+                    <data type="string"/>
+                </attribute>
+            </optional>
+            <ref name="MQMConstituent"/>
+            <ref name="MQMConstituent"/>
+        </element>
+    </define>
     <define name="MQMQA.model" combine="choice">
         <element name="Model">
             <attribute name="type">
@@ -89,6 +108,21 @@
                         </element>
                     </interleave>
                 </element>
+                <optional>
+                    <element name="ChemicalGroupOverrides">
+                        <a:documentation>Kohler/Toop extrapolations that replace the ones given by the chemical groups. Each Override gives the three binaries of a ternary that mix around a common ion of the other sublattice.</a:documentation>
+                        <oneOrMore>
+                            <element name="Override">
+                                <attribute name="common_ion">
+                                    <data type="string"/>
+                                </attribute>
+                                <ref name="MQMOverrideBinary"/>
+                                <ref name="MQMOverrideBinary"/>
+                                <ref name="MQMOverrideBinary"/>
+                            </element>
+                        </oneOrMore>
+                    </element>
+                </optional>
             </interleave>
         </element>
         <zeroOrMore>
@@ -145,6 +179,7 @@
                                         <value>Q</value>
                                         <value>B</value>
                                         <value>R</value>
+                                        <value>H</value>
                                     </choice>
                                 </attribute>
                             </element>
@@ -159,11 +194,21 @@
                             </element>
                             <optional>
                                 <interleave>
-                                    <element name="AdditionalMixingConstituent">
-                                        <attribute name="refid">
-                                            <data type="string"/>
-                                        </attribute>
-                                    </element>
+                                    <!-- Reciprocal (R) parameters can have two additional constituents -->
+                                    <group>
+                                        <element name="AdditionalMixingConstituent">
+                                            <attribute name="refid">
+                                                <data type="string"/>
+                                            </attribute>
+                                        </element>
+                                        <optional>
+                                            <element name="AdditionalMixingConstituent">
+                                                <attribute name="refid">
+                                                    <data type="string"/>
+                                                </attribute>
+                                            </element>
+                                        </optional>
+                                    </group>
                                     <element name="AdditionalMixingExponent">
                                         <!-- Exponents should be integers by the ChemSage DAT spec, but our formulation is more flexible -->
                                         <data type="float"/>

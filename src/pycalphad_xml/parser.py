@@ -1,9 +1,12 @@
 from pycalphad.io.tdb import _sympify_string, _process_reference_state, to_interval
+from pycalphad.io.grammar import parse_chemical_formula
 from pycalphad import variables as v
 from pycalphad import __version__ as pycalphad_version
 from symengine import Piecewise, And, Symbol, S
 from lxml import etree, objectify
 import logging
+import re
+import warnings
 logger = logging.getLogger(__name__)
 
 # Workaround so this can be imported from other working directory.
@@ -153,6 +156,17 @@ def parse_model(dbf, phase_name, model_node, parameters):
                 sp = species_dict[constituent_node.attrib["refid"]]
                 chemical_groups_hint["anions"][sp] = int(constituent_node.attrib["groupid"])
         model_hints["mqmqa"]["chemical_groups"] = chemical_groups_hint
+        overrides = []
+        for override_node in model_node.xpath('./ChemicalGroupOverrides/Override'):
+            binaries = {}
+            for binary_node in override_node.xpath('./Binary'):
+                pair = frozenset(species_dict[refid] for refid in binary_node.xpath('./Constituent/@refid'))
+                toop = binary_node.get("toop")
+                binaries[pair] = species_dict[toop] if toop is not None else None  # None for Kohler
+            overrides.append({"ternary": frozenset().union(*binaries), "binaries": binaries,
+                              "common_ion": species_dict[override_node.attrib["common_ion"]]})
+        if overrides:
+            model_hints["mqmqa"]["chemical_group_overrides"] = overrides
     else:
         # Non-MQMQA chemical groups
         chemical_groups_node = _get_single_node(model_node.xpath('./ChemicalGroups'), allow_zero=True)
@@ -206,9 +220,9 @@ def parse_model(dbf, phase_name, model_node, parameters):
             param_data["mixing_code"] = _get_single_node(param_node.xpath('./MixingCode')).attrib["type"]
             exponents_node = _get_single_node(param_node.xpath('./Exponents'))
             param_data["exponents"] = list(map(float, exponents_node.text.split()))
-            additional_mixing_constituent_refid = _get_single_node(param_node.xpath('./AdditionalMixingConstituent/@refid'), allow_zero=True)
-            if additional_mixing_constituent_refid is not None:
-                param_data["additional_mixing_constituent"] = species_dict[str(additional_mixing_constituent_refid)]
+            additional = [species_dict[str(refid)] for refid in param_node.xpath('./AdditionalMixingConstituent/@refid')]
+            if additional:
+                param_data["additional_mixing_constituent"] = additional if len(additional) > 1 else additional[0]
                 param_data["additional_mixing_exponent"] = float(_get_single_node(param_node.xpath('./AdditionalMixingExponent')).text)
             else:
                 param_data["additional_mixing_constituent"] = v.Species(None)
@@ -226,6 +240,28 @@ def _setitem_raise_duplicates(dictionary, key, value):
     dictionary[key] = value
 
 
+def _version_0_mqmqa_corrections(root):
+    """Return the corrected element amounts of the MQMQA constituents of a version 0 file, by species name. Older
+    pycalphad named these constituents after their DAT labels and charges, e.g. FE2++2.0 for the label FE2+, and read
+    their element amounts from the labels, so a charge in a label, as in FE2+ or O2-, became an element amount."""
+    if root.attrib.get("version", "0") != "0":
+        return {}
+    species_nodes = {node.attrib["id"]: node for node in root.xpath("./Species")}
+    corrections = {}
+    for name in set(root.xpath('./Phase/Model[@type="MQMQA"]/ConstituentArray/Site/Constituent/@refid')):
+        charge = float(species_nodes[name].attrib.get("charge", 0))
+        suffix = f"{charge:+}"
+        match = re.fullmatch(r"(.+?)\[?(\d*)([+-])\]?", name[:-len(suffix)]) if name.endswith(suffix) else None
+        if match is None or float(f"{match[3]}{match[2] or 1}") != charge:
+            continue
+        element_nodes = species_nodes[name].xpath("./ChemicalElement")
+        written = {node.attrib["refid"]: float(node.attrib["ratio"]) for node in element_nodes}
+        composition = dict(parse_chemical_formula(match[1])[0])
+        if composition != written:
+            corrections[name] = composition
+    return corrections
+
+
 def read_xml(dbf, fd):
     parser = etree.XMLParser(load_dtd=False,
                              no_network=True)
@@ -234,6 +270,7 @@ def read_xml(dbf, fd):
     if not relaxng.validate(tree):
         logger.warn(relaxng.error_log)
     root = tree.getroot()
+    corrections = _version_0_mqmqa_corrections(root)
 
     for child in root:
         if child.tag == 'ChemicalElement':
@@ -251,7 +288,7 @@ def read_xml(dbf, fd):
                 el = constituent_node.attrib['refid']
                 ratio = float(constituent_node.attrib['ratio'])
                 constituent_dict[el] = ratio
-            dbf.species.add(v.Species(species, constituent_dict, charge=species_charge))
+            dbf.species.add(v.Species(species, corrections.get(species, constituent_dict), charge=species_charge))
         elif child.tag == 'Expr':
             function_name = str(child.attrib['id'])
             # Interval _and_ text (if any) to be able to handle intervals or scalar expressions
@@ -268,10 +305,15 @@ def read_xml(dbf, fd):
             if model_node.attrib['type'] in ("MQMQA", "CEF"):
                 parse_model(dbf, phase_name, model_node, parameters)
     dbf.process_parameter_queue()
+    if corrections:
+        warnings.warn(f"This file comes from an older pycalphad, which read the element amounts of MQMQA constituents "
+                      f"from their DAT labels and counted a charge in a label, as in FE2+, as an element amount. The "
+                      f"element amounts {corrections} are used instead. Write the database again to remove this "
+                      f"warning.")
 
 
 def write_xml(dbf, fd, require_valid=True):
-    root = objectify.Element("Database", version=str(0))
+    root = objectify.Element("Database", version=str(1))
     metadata = objectify.SubElement(root, "metadata")
     writer = objectify.SubElement(metadata, "writer")
     writer._setText('pycalphad ' + str(pycalphad_version))
@@ -306,7 +348,10 @@ def write_xml(dbf, fd, require_valid=True):
         # TODO: extra parameters for QKTO
         if "mqmqa" in model_hints:
             # MQMQA model
-            hint = model_hints["mqmqa"]
+            hint = model_hints.pop("mqmqa")
+            unsupported = set(hint) - {"type", "chemical_groups", "chemical_group_overrides"}
+            if unsupported:
+                raise ValueError(f"Not all MQMQA model hints are supported: {unsupported}")
             model_node = objectify.SubElement(phase_nodes[name], "Model", type="MQMQA", version=hint["type"])
 
             # ConstituentArray (MQMConstituentArray)
@@ -328,7 +373,18 @@ def write_xml(dbf, fd, require_valid=True):
             anion_node = objectify.SubElement(chemical_groups_node, "Anions")
             for constituent, group_id in hint["chemical_groups"]["anions"].items():
                     objectify.SubElement(anion_node, "Constituent", refid=str(constituent), groupid=str(group_id))
-            del model_hints["mqmqa"]
+
+            # ChemicalGroupOverrides
+            if "chemical_group_overrides" in hint:
+                overrides_node = objectify.SubElement(model_node, "ChemicalGroupOverrides")
+                for override in hint["chemical_group_overrides"]:
+                    override_node = objectify.SubElement(overrides_node, "Override", common_ion=str(override["common_ion"]))
+                    for pair, toop in override["binaries"].items():
+                        binary_node = objectify.SubElement(override_node, "Binary")
+                        if toop is not None:  # Kohler otherwise
+                            binary_node.set("toop", str(toop))
+                        for constituent in sorted(pair, key=str):
+                            objectify.SubElement(binary_node, "Constituent", refid=str(constituent))
         else:
             model_node = objectify.SubElement(phase_nodes[name], "Model", type="CEF")
             constit_array_node = objectify.SubElement(model_node, "ConstituentArray")
@@ -405,8 +461,10 @@ def write_xml(dbf, fd, require_valid=True):
         elif param["parameter_type"] == "MQMX":
             objectify.SubElement(param_node, "MixingCode", type=param["mixing_code"])
             objectify.SubElement(param_node, "Exponents")._setText(" ".join(map(str, param["exponents"])))
-            if param["additional_mixing_constituent"] != v.Species(None):
-                objectify.SubElement(param_node, "AdditionalMixingConstituent", refid=str(param["additional_mixing_constituent"]))
+            additional = param["additional_mixing_constituent"]
+            if additional != v.Species(None):
+                for constituent in additional if isinstance(additional, list) else [additional]:
+                    objectify.SubElement(param_node, "AdditionalMixingConstituent", refid=str(constituent))
                 objectify.SubElement(param_node, "AdditionalMixingExponent")._setText(str(param["additional_mixing_exponent"]))
         elif param["parameter_type"] == "QKT":
             objectify.SubElement(param_node, "Exponents")._setText(" ".join(map(str, param["exponents"])))

@@ -9,7 +9,11 @@
         <element name="Database">
             <a:documentation>Self-consistent database of material properties</a:documentation>
             <attribute name="version">
-                <value>0</value>
+                <a:documentation>Version 0 files can have wrong element amounts for MQMQA constituents</a:documentation>
+                <choice>
+                    <value>0</value>
+                    <value>1</value>
+                </choice>
             </attribute>
             <interleave>
                 <optional>

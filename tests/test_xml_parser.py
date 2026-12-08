@@ -1,4 +1,8 @@
+from importlib.resources import files
+from pathlib import Path
 import pytest
+from tinydb import where
+import pycalphad.tests.databases
 from pycalphad import Database, Model, calculate, variables as v
 from pycalphad.models.model_mqmqa import ModelMQMQA
 from pycalphad.tests.fixtures import select_database, load_database
@@ -57,11 +61,8 @@ def test_xml_roundrip_MQMQA_SUBQ_Q_mixing(load_database):
 
     dbf = Database.from_string(dbf_DAT.to_string(fmt="xml"), fmt="xml")
 
-    FE2 = v.Species("FE2++2.0", constituents={"FE": 2.0}, charge=2)
-    FE3 = v.Species("FE3++3.0", constituents={"FE": 3.0}, charge=3)
-    SB3 = v.Species("SB3++3.0", constituents={"SB": 3.0}, charge=3)
-    O = v.Species("O-2.0", constituents={"O": 1.0}, charge=-2)
-    S = v.Species("S-2.0", constituents={"S": 1.0}, charge=-2)
+    species = {sp.name: sp for sp in dbf.species}
+    FE2, FE3, SB3, O, S = (species[name] for name in ("FE+2", "FE+3", "SB+3", "O-2", "S-2"))
     mod = ModelMQMQA(dbf, ["FE", "SB", "O", "S"], "SLAG-LIQ")
 
     assert FE2 in mod.cations
@@ -95,6 +96,33 @@ def test_xml_roundrip_MQMQA_SUBQ_Q_mixing(load_database):
     check_energy(mod, subs_dict, -131831.0, mode="sympy")  # FactSage energy, from Max
 
 
+@select_database("Starykh_Cu-O-Si-Sn.dat")
+def test_MQMQA_xml_roundtrip_chemical_group_overrides(load_database):
+    """MQMQA chemical group overrides round trip and keep the energy."""
+    dbf = load_database()
+    rt = Database.from_string(dbf.to_string(fmt="xml"), fmt="xml")
+    assert rt.phases["SLAG-LIQ"] == dbf.phases["SLAG-LIQ"]
+    mod = ModelMQMQA(dbf, ["CU", "O", "SI", "SN"], "SLAG-LIQ")
+    mod_rt = ModelMQMQA(rt, ["CU", "O", "SI", "SN"], "SLAG-LIQ")
+    point = {**{y: 1 / len(mod.site_fractions) for y in mod.site_fractions}, v.T: 1300.0}
+    assert float(mod_rt.GM.xreplace(point)) == pytest.approx(float(mod.GM.xreplace(point)), abs=1e-6)
+
+
+@select_database("2026-Dixon-Na-K-Cl-I.dat")
+def test_MQMQA_xml_roundtrip_two_additional_constituents(load_database):
+    """MQMQA reciprocal parameters with two additional constituents round trip."""
+    dbf = load_database()
+    assert Database.from_string(dbf.to_string(fmt="xml"), fmt="xml") == dbf
+
+
+def test_MQMQA_xml_roundtrip_mixing_code_H():
+    """MQMQA excess parameters with mixing code H round trip."""
+    dat = files(pycalphad.tests.databases).joinpath("Shishin_Fe-Sb-O-S_slag.dat").read_text()
+    dbf = Database.from_string(dat.replace(" G   1   1   4   5", " H   1   1   4   5"), fmt="dat")
+    assert dbf.search(where("mixing_code") == "H")
+    assert Database.from_string(dbf.to_string(fmt="xml"), fmt="xml") == dbf
+
+
 def test_exprs_without_intervals_are_read():
     XML_STR = """<?xml version="1.0"?>
     <?xml-model href="database.rng" schematypens="http://relaxng.org/ns/structure/1.0" type="application/xml"?>
@@ -109,3 +137,17 @@ def test_exprs_without_intervals_are_read():
 
     assert db.symbols["VV0000"].args[0] == 10000.0
     assert db.symbols["VV0001"] == 10000.0
+
+def test_version_0_MQMQA_element_amounts_from_charges_in_labels():
+    """A version 0 file whose MQMQA constituents got element amounts from the charges in their DAT labels, such as two
+    Fe in FE2++2.0, gives the energies and amounts of the DAT file."""
+    with pytest.warns(UserWarning, match="older pycalphad"):
+        dbf_xml = Database(str(Path(__file__).parent / "Shishin_Fe-Sb-O-S_slag_version_0.xml"))
+    dbf_dat = Database.from_string(files(pycalphad.tests.databases).joinpath("Shishin_Fe-Sb-O-S_slag.dat").read_text(),
+                                   fmt="dat")
+    results = []
+    for dbf in (dbf_xml, dbf_dat):
+        mod = ModelMQMQA(dbf, ["FE", "SB", "O", "S"], "SLAG-LIQ")
+        point = {**{y: 1 / len(mod.site_fractions) for y in mod.site_fractions}, v.T: 1000.0}
+        results.append([float(mod.GM.subs(point))] + [float(mod.moles(el).subs(point)) for el in ("FE", "SB", "O", "S")])
+    assert results[0] == pytest.approx(results[1], rel=1e-6)
