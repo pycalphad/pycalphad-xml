@@ -1,4 +1,5 @@
 from importlib.resources import files
+from pathlib import Path
 import pytest
 from tinydb import where
 import pycalphad.tests.databases
@@ -61,7 +62,7 @@ def test_xml_roundrip_MQMQA_SUBQ_Q_mixing(load_database):
     dbf = Database.from_string(dbf_DAT.to_string(fmt="xml"), fmt="xml")
 
     species = {sp.name: sp for sp in dbf.species}
-    FE2, FE3, SB3, O, S = (species[name] for name in ("FE2++2.0", "FE3++3.0", "SB3++3.0", "O-2.0", "S-2.0"))
+    FE2, FE3, SB3, O, S = (species[name] for name in ("FE+2", "FE+3", "SB+3", "O-2", "S-2"))
     mod = ModelMQMQA(dbf, ["FE", "SB", "O", "S"], "SLAG-LIQ")
 
     assert FE2 in mod.cations
@@ -136,3 +137,17 @@ def test_exprs_without_intervals_are_read():
 
     assert db.symbols["VV0000"].args[0] == 10000.0
     assert db.symbols["VV0001"] == 10000.0
+
+def test_version_0_MQMQA_element_amounts_from_charges_in_labels():
+    """A version 0 file whose MQMQA constituents got element amounts from the charges in their DAT labels, such as two
+    Fe in FE2++2.0, gives the energies and amounts of the DAT file."""
+    with pytest.warns(UserWarning, match="older pycalphad"):
+        dbf_xml = Database(str(Path(__file__).parent / "Shishin_Fe-Sb-O-S_slag_version_0.xml"))
+    dbf_dat = Database.from_string(files(pycalphad.tests.databases).joinpath("Shishin_Fe-Sb-O-S_slag.dat").read_text(),
+                                   fmt="dat")
+    results = []
+    for dbf in (dbf_xml, dbf_dat):
+        mod = ModelMQMQA(dbf, ["FE", "SB", "O", "S"], "SLAG-LIQ")
+        point = {**{y: 1 / len(mod.site_fractions) for y in mod.site_fractions}, v.T: 1000.0}
+        results.append([float(mod.GM.subs(point))] + [float(mod.moles(el).subs(point)) for el in ("FE", "SB", "O", "S")])
+    assert results[0] == pytest.approx(results[1], rel=1e-6)

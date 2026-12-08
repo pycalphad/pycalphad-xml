@@ -1,9 +1,12 @@
 from pycalphad.io.tdb import _sympify_string, _process_reference_state, to_interval
+from pycalphad.io.grammar import parse_chemical_formula
 from pycalphad import variables as v
 from pycalphad import __version__ as pycalphad_version
 from symengine import Piecewise, And, Symbol, S
 from lxml import etree, objectify
 import logging
+import re
+import warnings
 logger = logging.getLogger(__name__)
 
 # Workaround so this can be imported from other working directory.
@@ -237,6 +240,28 @@ def _setitem_raise_duplicates(dictionary, key, value):
     dictionary[key] = value
 
 
+def _version_0_mqmqa_corrections(root):
+    """Return the corrected element amounts of the MQMQA constituents of a version 0 file, by species name. Older
+    pycalphad named these constituents after their DAT labels and charges, e.g. FE2++2.0 for the label FE2+, and read
+    their element amounts from the labels, so a charge in a label, as in FE2+ or O2-, became an element amount."""
+    if root.attrib.get("version", "0") != "0":
+        return {}
+    species_nodes = {node.attrib["id"]: node for node in root.xpath("./Species")}
+    corrections = {}
+    for name in set(root.xpath('./Phase/Model[@type="MQMQA"]/ConstituentArray/Site/Constituent/@refid')):
+        charge = float(species_nodes[name].attrib.get("charge", 0))
+        suffix = f"{charge:+}"
+        match = re.fullmatch(r"(.+?)\[?(\d*)([+-])\]?", name[:-len(suffix)]) if name.endswith(suffix) else None
+        if match is None or float(f"{match[3]}{match[2] or 1}") != charge:
+            continue
+        element_nodes = species_nodes[name].xpath("./ChemicalElement")
+        written = {node.attrib["refid"]: float(node.attrib["ratio"]) for node in element_nodes}
+        composition = dict(parse_chemical_formula(match[1])[0])
+        if composition != written:
+            corrections[name] = composition
+    return corrections
+
+
 def read_xml(dbf, fd):
     parser = etree.XMLParser(load_dtd=False,
                              no_network=True)
@@ -245,6 +270,7 @@ def read_xml(dbf, fd):
     if not relaxng.validate(tree):
         logger.warn(relaxng.error_log)
     root = tree.getroot()
+    corrections = _version_0_mqmqa_corrections(root)
 
     for child in root:
         if child.tag == 'ChemicalElement':
@@ -262,7 +288,7 @@ def read_xml(dbf, fd):
                 el = constituent_node.attrib['refid']
                 ratio = float(constituent_node.attrib['ratio'])
                 constituent_dict[el] = ratio
-            dbf.species.add(v.Species(species, constituent_dict, charge=species_charge))
+            dbf.species.add(v.Species(species, corrections.get(species, constituent_dict), charge=species_charge))
         elif child.tag == 'Expr':
             function_name = str(child.attrib['id'])
             # Interval _and_ text (if any) to be able to handle intervals or scalar expressions
@@ -279,10 +305,15 @@ def read_xml(dbf, fd):
             if model_node.attrib['type'] in ("MQMQA", "CEF"):
                 parse_model(dbf, phase_name, model_node, parameters)
     dbf.process_parameter_queue()
+    if corrections:
+        warnings.warn(f"This file comes from an older pycalphad, which read the element amounts of MQMQA constituents "
+                      f"from their DAT labels and counted a charge in a label, as in FE2+, as an element amount. The "
+                      f"element amounts {corrections} are used instead. Write the database again to remove this "
+                      f"warning.")
 
 
 def write_xml(dbf, fd, require_valid=True):
-    root = objectify.Element("Database", version=str(0))
+    root = objectify.Element("Database", version=str(1))
     metadata = objectify.SubElement(root, "metadata")
     writer = objectify.SubElement(metadata, "writer")
     writer._setText('pycalphad ' + str(pycalphad_version))

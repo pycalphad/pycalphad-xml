@@ -1,0 +1,384 @@
+<?xml version="1.0"?>
+<?xml-model href="database.rng" schematypens="http://relaxng.org/ns/structure/1.0" type="application/xml"?>
+<Database version="0">
+  <metadata>
+    <writer>pycalphad 0.12.1.dev16+g2d662b023</writer>
+  </metadata>
+  <ChemicalElement id="FE" mass="55.845" reference_phase="BLANK" H298="0.0" S298="0.0"/>
+  <ChemicalElement id="O" mass="15.9994" reference_phase="BLANK" H298="0.0" S298="0.0"/>
+  <ChemicalElement id="S" mass="32.065" reference_phase="BLANK" H298="0.0" S298="0.0"/>
+  <ChemicalElement id="SB" mass="121.76" reference_phase="BLANK" H298="0.0" S298="0.0"/>
+  <Species id="FE2++2.0" charge="2.0">
+    <ChemicalElement refid="FE" ratio="2.0"/>
+  </Species>
+  <Species id="FE3++3.0" charge="3.0">
+    <ChemicalElement refid="FE" ratio="3.0"/>
+  </Species>
+  <Species id="O-2.0" charge="-2.0">
+    <ChemicalElement refid="O" ratio="1.0"/>
+  </Species>
+  <Species id="S-2.0" charge="-2.0">
+    <ChemicalElement refid="S" ratio="1.0"/>
+  </Species>
+  <Species id="SB3++3.0" charge="3.0">
+    <ChemicalElement refid="SB" ratio="3.0"/>
+  </Species>
+  <Phase id="FE">
+    <Model type="CEF">
+      <ConstituentArray>
+        <Site id="0" ratio="1.0">
+          <Constituent refid="FE"/>
+        </Site>
+      </ConstituentArray>
+    </Model>
+    <Parameter type="G">
+      <Order>0</Order>
+      <ConstituentArray>
+        <Site refid="0">
+          <Constituent refid="FE"/>
+        </Site>
+      </ConstituentArray>
+      <Interval in="T" lower="0.01" upper="6000.0"/>
+    </Parameter>
+  </Phase>
+  <Phase id="FE2O3">
+    <Model type="CEF">
+      <ConstituentArray>
+        <Site id="0" ratio="2.0">
+          <Constituent refid="FE"/>
+        </Site>
+        <Site id="1" ratio="3.0">
+          <Constituent refid="O"/>
+        </Site>
+      </ConstituentArray>
+    </Model>
+    <Parameter type="G">
+      <Order>0</Order>
+      <ConstituentArray>
+        <Site refid="0">
+          <Constituent refid="FE"/>
+        </Site>
+        <Site refid="1">
+          <Constituent refid="O"/>
+        </Site>
+      </ConstituentArray>
+      <Interval in="T" lower="0.01" upper="6000.0"/>
+    </Parameter>
+  </Phase>
+  <Phase id="FEO">
+    <Model type="CEF">
+      <ConstituentArray>
+        <Site id="0" ratio="1.0">
+          <Constituent refid="FE"/>
+        </Site>
+        <Site id="1" ratio="1.0">
+          <Constituent refid="O"/>
+        </Site>
+      </ConstituentArray>
+    </Model>
+    <Parameter type="G">
+      <Order>0</Order>
+      <ConstituentArray>
+        <Site refid="0">
+          <Constituent refid="FE"/>
+        </Site>
+        <Site refid="1">
+          <Constituent refid="O"/>
+        </Site>
+      </ConstituentArray>
+      <Interval in="T" lower="0.01" upper="6000.0"/>
+    </Parameter>
+  </Phase>
+  <Phase id="O">
+    <Model type="CEF">
+      <ConstituentArray>
+        <Site id="0" ratio="1.0">
+          <Constituent refid="O"/>
+        </Site>
+      </ConstituentArray>
+    </Model>
+    <Parameter type="G">
+      <Order>0</Order>
+      <ConstituentArray>
+        <Site refid="0">
+          <Constituent refid="O"/>
+        </Site>
+      </ConstituentArray>
+      <Interval in="T" lower="0.01" upper="6000.0"/>
+    </Parameter>
+  </Phase>
+  <Phase id="S">
+    <Model type="CEF">
+      <ConstituentArray>
+        <Site id="0" ratio="1.0">
+          <Constituent refid="S"/>
+        </Site>
+      </ConstituentArray>
+    </Model>
+    <Parameter type="G">
+      <Order>0</Order>
+      <ConstituentArray>
+        <Site refid="0">
+          <Constituent refid="S"/>
+        </Site>
+      </ConstituentArray>
+      <Interval in="T" lower="0.01" upper="6000.0"/>
+    </Parameter>
+  </Phase>
+  <Phase id="SB">
+    <Model type="CEF">
+      <ConstituentArray>
+        <Site id="0" ratio="1.0">
+          <Constituent refid="SB"/>
+        </Site>
+      </ConstituentArray>
+    </Model>
+    <Parameter type="G">
+      <Order>0</Order>
+      <ConstituentArray>
+        <Site refid="0">
+          <Constituent refid="SB"/>
+        </Site>
+      </ConstituentArray>
+      <Interval in="T" lower="0.01" upper="6000.0"/>
+    </Parameter>
+  </Phase>
+  <Phase id="SB2O3">
+    <Model type="CEF">
+      <ConstituentArray>
+        <Site id="0" ratio="3.0">
+          <Constituent refid="O"/>
+        </Site>
+        <Site id="1" ratio="2.0">
+          <Constituent refid="SB"/>
+        </Site>
+      </ConstituentArray>
+    </Model>
+    <Parameter type="G">
+      <Order>0</Order>
+      <ConstituentArray>
+        <Site refid="0">
+          <Constituent refid="O"/>
+        </Site>
+        <Site refid="1">
+          <Constituent refid="SB"/>
+        </Site>
+      </ConstituentArray>
+      <Interval in="T" lower="0.01" upper="6000.0"/>
+    </Parameter>
+  </Phase>
+  <Phase id="SB2S3">
+    <Model type="CEF">
+      <ConstituentArray>
+        <Site id="0" ratio="3.0">
+          <Constituent refid="S"/>
+        </Site>
+        <Site id="1" ratio="2.0">
+          <Constituent refid="SB"/>
+        </Site>
+      </ConstituentArray>
+    </Model>
+    <Parameter type="G">
+      <Order>0</Order>
+      <ConstituentArray>
+        <Site refid="0">
+          <Constituent refid="S"/>
+        </Site>
+        <Site refid="1">
+          <Constituent refid="SB"/>
+        </Site>
+      </ConstituentArray>
+      <Interval in="T" lower="0.01" upper="6000.0"/>
+    </Parameter>
+  </Phase>
+  <Phase id="SLAG-LIQ">
+    <Model type="MQMQA" version="SUBQ">
+      <ConstituentArray>
+        <Site id="0">
+          <Constituent refid="FE2++2.0"/>
+          <Constituent refid="FE3++3.0"/>
+          <Constituent refid="SB3++3.0"/>
+        </Site>
+        <Site id="1">
+          <Constituent refid="O-2.0"/>
+          <Constituent refid="S-2.0"/>
+        </Site>
+      </ConstituentArray>
+      <ChemicalGroups>
+        <Cations>
+          <Constituent refid="FE2++2.0" groupid="1"/>
+          <Constituent refid="FE3++3.0" groupid="1"/>
+          <Constituent refid="SB3++3.0" groupid="1"/>
+        </Cations>
+        <Anions>
+          <Constituent refid="O-2.0" groupid="2"/>
+          <Constituent refid="S-2.0" groupid="2"/>
+        </Anions>
+      </ChemicalGroups>
+    </Model>
+    <Parameter type="MQMG">
+      <ConstituentArray>
+        <Site refid="0">
+          <Constituent refid="FE2++2.0"/>
+        </Site>
+        <Site refid="1">
+          <Constituent refid="O-2.0"/>
+        </Site>
+      </ConstituentArray>
+      <Zeta>1.377</Zeta>
+      <StoichiometricFactors>1.0 1.0 0.0 0.0 0.0</StoichiometricFactors>
+      <Interval in="T" lower="0.01" upper="1644.1499">-289117.48 - 349.65712*T + 18.024475*T*ln(T) + 1266650.0*T**(-1.0) + 6003.5987*T**0.5 - 0.015304031*T**2.0</Interval>
+      <Interval in="T" lower="1644.1499" upper="9999.0">-266253.73 + 398.28888*T - 68.199213*T*ln(T)</Interval>
+    </Parameter>
+    <Parameter type="MQMG">
+      <ConstituentArray>
+        <Site refid="0">
+          <Constituent refid="FE3++3.0"/>
+        </Site>
+        <Site refid="1">
+          <Constituent refid="O-2.0"/>
+        </Site>
+      </ConstituentArray>
+      <Zeta>1.653</Zeta>
+      <StoichiometricFactors>2.0 3.0 0.0 0.0 0.0</StoichiometricFactors>
+      <Interval in="T" lower="0.01" upper="9000.0">-803332.44 + 873.77363*T - 146.85785*T*ln(T) - 87604525.0*T**(-2.0) + 2788448.8*T**(-1.0)</Interval>
+    </Parameter>
+    <Parameter type="MQMG">
+      <ConstituentArray>
+        <Site refid="0">
+          <Constituent refid="FE2++2.0"/>
+        </Site>
+        <Site refid="1">
+          <Constituent refid="S-2.0"/>
+        </Site>
+      </ConstituentArray>
+      <Zeta>1.377</Zeta>
+      <StoichiometricFactors>1.0 1.0 0.0 0.0 0.0</StoichiometricFactors>
+      <Interval in="T" lower="0.01" upper="1500.0">-123546.34 + 501.62405*T - 80.496932*T*ln(T) + 391377.18*T**(-1.0) - 0.0070835155*T**2.0</Interval>
+      <Interval in="T" lower="1500.0" upper="4000.0">-138440.57 + 653.96788*T - 101.39958*T*ln(T)</Interval>
+    </Parameter>
+    <Parameter type="MQMG">
+      <ConstituentArray>
+        <Site refid="0">
+          <Constituent refid="FE3++3.0"/>
+        </Site>
+        <Site refid="1">
+          <Constituent refid="S-2.0"/>
+        </Site>
+      </ConstituentArray>
+      <Zeta>1.653</Zeta>
+      <StoichiometricFactors>2.0 3.0 0.0 0.0 0.0</StoichiometricFactors>
+      <Interval in="T" lower="0.01" upper="1500.0">-241834.03 + 1253.142*T - 203.37*T*ln(T) + 1132326.3*T**(-1.0) - 0.010762986*T**2.0</Interval>
+      <Interval in="T" lower="1500.0" upper="3000.0">-263251.27 + 1481.6272*T - 234.79915*T*ln(T)</Interval>
+    </Parameter>
+    <Parameter type="MQMG">
+      <ConstituentArray>
+        <Site refid="0">
+          <Constituent refid="SB3++3.0"/>
+        </Site>
+        <Site refid="1">
+          <Constituent refid="O-2.0"/>
+        </Site>
+      </ConstituentArray>
+      <Zeta>1.653</Zeta>
+      <StoichiometricFactors>2.0 3.0 0.0 0.0 0.0</StoichiometricFactors>
+      <Interval in="T" lower="0.01" upper="700.0">-693058.98 + 463.81856*T - 92.05*T*ln(T) - 0.033055*T**2.0</Interval>
+      <Interval in="T" lower="700.0" upper="1729.0">-722257.03 + 907.22912*T - 156.9*T*ln(T)</Interval>
+    </Parameter>
+    <Parameter type="MQMG">
+      <ConstituentArray>
+        <Site refid="0">
+          <Constituent refid="SB3++3.0"/>
+        </Site>
+        <Site refid="1">
+          <Constituent refid="S-2.0"/>
+        </Site>
+      </ConstituentArray>
+      <Zeta>1.653</Zeta>
+      <StoichiometricFactors>2.0 3.0 0.0 0.0 0.0</StoichiometricFactors>
+      <Interval in="T" lower="0.01" upper="600.0">-7307.0197 + 496.23692*T - 101.83856*T*ln(T) - 0.03027124*T**2.0</Interval>
+      <Interval in="T" lower="600.0" upper="2000.0">-53295.037 + 1161.2102*T - 196.648*T*ln(T)</Interval>
+    </Parameter>
+    <Parameter type="MQMZ">
+      <ConstituentArray>
+        <Site refid="0">
+          <Constituent refid="FE2++2.0"/>
+          <Constituent refid="FE2++2.0"/>
+        </Site>
+        <Site refid="1">
+          <Constituent refid="O-2.0"/>
+          <Constituent refid="O-2.0"/>
+        </Site>
+      </ConstituentArray>
+      <Coordinations>1.3774438 1.3774438 1.3774438 1.3774438</Coordinations>
+    </Parameter>
+    <Parameter type="MQMZ">
+      <ConstituentArray>
+        <Site refid="0">
+          <Constituent refid="FE3++3.0"/>
+          <Constituent refid="FE3++3.0"/>
+        </Site>
+        <Site refid="1">
+          <Constituent refid="O-2.0"/>
+          <Constituent refid="O-2.0"/>
+        </Site>
+      </ConstituentArray>
+      <Coordinations>2.0661656 2.0661656 1.3774438 1.3774438</Coordinations>
+    </Parameter>
+    <Parameter type="MQMZ">
+      <ConstituentArray>
+        <Site refid="0">
+          <Constituent refid="FE2++2.0"/>
+          <Constituent refid="FE2++2.0"/>
+        </Site>
+        <Site refid="1">
+          <Constituent refid="S-2.0"/>
+          <Constituent refid="S-2.0"/>
+        </Site>
+      </ConstituentArray>
+      <Coordinations>1.3774438 1.3774438 1.3774438 1.3774438</Coordinations>
+    </Parameter>
+    <Parameter type="MQMZ">
+      <ConstituentArray>
+        <Site refid="0">
+          <Constituent refid="FE3++3.0"/>
+          <Constituent refid="FE3++3.0"/>
+        </Site>
+        <Site refid="1">
+          <Constituent refid="S-2.0"/>
+          <Constituent refid="S-2.0"/>
+        </Site>
+      </ConstituentArray>
+      <Coordinations>2.0661656 2.0661656 1.3774438 1.3774438</Coordinations>
+    </Parameter>
+    <Parameter type="MQMZ">
+      <ConstituentArray>
+        <Site refid="0">
+          <Constituent refid="SB3++3.0"/>
+          <Constituent refid="SB3++3.0"/>
+        </Site>
+        <Site refid="1">
+          <Constituent refid="O-2.0"/>
+          <Constituent refid="O-2.0"/>
+        </Site>
+      </ConstituentArray>
+      <Coordinations>2.0661656 2.0661656 1.3774438 1.3774438</Coordinations>
+    </Parameter>
+    <Parameter type="MQMZ">
+      <ConstituentArray>
+        <Site refid="0">
+          <Constituent refid="SB3++3.0"/>
+          <Constituent refid="SB3++3.0"/>
+        </Site>
+        <Site refid="1">
+          <Constituent refid="S-2.0"/>
+          <Constituent refid="S-2.0"/>
+        </Site>
+      </ConstituentArray>
+      <Coordinations>2.0661656 2.0661656 1.3774438 1.3774438</Coordinations>
+    </Parameter>
+    <Parameter type="MQMX">-20957.656<ConstituentArray><Site refid="0"><Constituent refid="FE2++2.0"/><Constituent refid="FE3++3.0"/></Site><Site refid="1"><Constituent refid="O-2.0"/><Constituent refid="O-2.0"/></Site></ConstituentArray><MixingCode type="Q"/><Exponents>0 1 0 0</Exponents></Parameter>
+    <Parameter type="MQMX">-2092.0<ConstituentArray><Site refid="0"><Constituent refid="FE2++2.0"/><Constituent refid="FE3++3.0"/></Site><Site refid="1"><Constituent refid="O-2.0"/><Constituent refid="O-2.0"/></Site></ConstituentArray><MixingCode type="Q"/><Exponents>2 0 0 0</Exponents></Parameter>
+    <Parameter type="MQMX">42915.288 - 37.656*T<ConstituentArray><Site refid="0"><Constituent refid="FE2++2.0"/><Constituent refid="FE2++2.0"/></Site><Site refid="1"><Constituent refid="O-2.0"/><Constituent refid="S-2.0"/></Site></ConstituentArray><MixingCode type="G"/><Exponents>0 0 0 0</Exponents></Parameter>
+  </Phase>
+</Database>
