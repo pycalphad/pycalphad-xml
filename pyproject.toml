@@ -24,7 +24,7 @@ dependencies = [
     # may be easily compared with other dependency lists
     "importlib_resources",
     "lxml",
-    "pycalphad>=0.10.0",
+    "pycalphad>=0.12.1",
 ]
 classifiers = [
     # How mature is this project? Common values are
